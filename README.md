@@ -1,15 +1,16 @@
 
 # StreamAI Auth
 
-### Project Lucario — Day 2 | Backend Engineering & Authentication
+### An Authenticated Real-Time AI Communication Platform
 
-StreamAI Auth is an authenticated, asynchronous AI chatbot built
-using FastAPI, PostgreSQL, JWT, Google OAuth 2.0 and Groq.
+StreamAI Auth is a full-stack, asynchronous AI chatbot featuring
+secure user authentication, Google OAuth 2.0, PostgreSQL database
+integration and real-time AI communication through REST,
+Server-Sent Events (SSE) and WebSockets.
 
-It extends the original StreamAI project from Day 1 by introducing
-secure user authentication, persistent database storage, protected
-API endpoints and Google sign-in while retaining three real-time
-AI communication protocols: REST, Server-Sent Events and WebSockets.
+Built with FastAPI and powered by Groq, StreamAI Auth provides
+a unified interface for exploring different AI communication
+protocols while maintaining authenticated access to backend resources.
 
 ![Python](https://img.shields.io/badge/Python-3.12-blue?logo=python)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi)
@@ -17,6 +18,7 @@ AI communication protocols: REST, Server-Sent Events and WebSockets.
 ![Docker](https://img.shields.io/badge/Docker-Database-2496ED?logo=docker)
 ![JWT](https://img.shields.io/badge/JWT-Authentication-black?logo=jsonwebtokens)
 ![Google OAuth](https://img.shields.io/badge/Google-OAuth%202.0-4285F4?logo=google)
+![Groq](https://img.shields.io/badge/Groq-LLM%20Inference-F55036)
 ![Tests](https://img.shields.io/badge/Tests-47%2F47%20Passed-brightgreen)
 
 ---
@@ -29,9 +31,9 @@ AI communication protocols: REST, Server-Sent Events and WebSockets.
   <img src="assets/demo1.png" alt="StreamAI Auth Dashboard" width="100%">
 </p>
 
-The authenticated dashboard displays the user's profile,
-communication mode selector, response latency metrics
-and logout functionality.
+The authenticated dashboard provides user profile information,
+communication mode selection, response latency metrics and
+logout functionality.
 
 ### Login and Registration
 
@@ -56,33 +58,57 @@ and Google sign-in support.
 
 ---
 
+## Overview
+
+StreamAI Auth combines asynchronous AI inference with
+a database-backed authentication system.
+
+The application allows users to create accounts, authenticate
+using email-password credentials or Google sign-in, and interact
+with an AI assistant using three different communication protocols.
+
+Its modular architecture separates authentication, database
+management, security utilities and LLM inference, making the
+application easier to maintain, test and extend.
+
+### Key Highlights
+
+- Three AI communication protocols in a unified interface
+- JWT-based authentication across protected endpoints
+- Argon2id password hashing with random salts
+- Google OAuth 2.0 and OpenID Connect integration
+- PostgreSQL-backed user management
+- Asynchronous LLM inference powered by Groq
+- Real-time response latency measurements
+- 47 successfully verified automated checks
+
+---
+
 ## Features
 
 ### Authentication and Security
 
 - User registration with input validation
-- Secure email and password authentication
-- Argon2id password hashing with random salts
-- JWT-based access token generation and verification
-- Access token expiration handling
-- Google OAuth 2.0 and OpenID Connect integration
+- Email and password authentication
+- Argon2id password hashing
+- JWT access token generation and verification
+- Google OAuth 2.0 and OpenID Connect
 - OAuth state validation and PKCE
 - Authenticated user profile retrieval
 - Inactive and deleted account detection
-- Protected chatbot endpoints
-- Reusable FastAPI authentication dependencies
-- Client-side logout and session expiration handling
+- Protected REST, SSE and WebSocket endpoints
+- Reusable authentication dependencies
+- Client-side logout
+- Access token expiration handling
 - Dummy password hashing to reduce login timing differences
 
 ### AI Communication
-
-StreamAI Auth supports three communication protocols:
 
 | Protocol | Communication Type | Description |
 |----------|-------------------|-------------|
 | REST | Request-Response | Returns the complete AI-generated response |
 | SSE | Unidirectional Streaming | Streams AI-generated text incrementally |
-| WebSocket | Bidirectional | Supports real-time communication over a persistent connection |
+| WebSocket | Bidirectional | Supports real-time communication over an authenticated connection |
 
 All three communication modes require authentication.
 
@@ -97,12 +123,11 @@ All three communication modes require authentication.
 - Transaction management
 - Connection pooling
 - Cascade deletion
-- Database-level integrity constraints
 
 ### Frontend
 
 - Responsive glassmorphism interface
-- Animated gradient-inspired visual design
+- Multicolor gradient backgrounds
 - Login and registration interfaces
 - Google sign-in support
 - Authenticated user profile display
@@ -133,7 +158,7 @@ All three communication modes require authentication.
 | OAuth Integration | Authlib |
 | Identity Provider | Google OpenID Connect |
 | LLM Provider | Groq |
-| LLM | Llama 3.3 70B Versatile |
+| Default LLM | Llama 3.3 70B Versatile |
 | Frontend | HTML, CSS, JavaScript |
 | Communication | REST, SSE, WebSockets |
 | Testing | FastAPI TestClient |
@@ -170,8 +195,19 @@ flowchart TD
     L --> M
 
     M --> N[Groq API]
-    N --> O[Llama 3.3 70B]
+    N --> O[LLM Inference]
 ```
+
+### Architecture Components
+
+| Layer | Responsibility |
+|-------|----------------|
+| Presentation | User interface and chatbot interactions |
+| Authentication | Registration, login and Google identity verification |
+| Security | Password hashing and JWT validation |
+| API | Protected asynchronous communication endpoints |
+| Database | User accounts and OAuth identity storage |
+| Inference | Asynchronous communication with the Groq API |
 
 ---
 
@@ -291,9 +327,14 @@ sequenceDiagram
     D-->>F: User record
     F->>S: Verify Argon2id password hash
     S-->>F: Verification result
-    F->>S: Generate JWT access token
-    S-->>F: Signed JWT
-    F-->>U: Access token
+
+    alt Valid credentials and active account
+        F->>S: Generate JWT access token
+        S-->>F: Signed JWT
+        F-->>U: Access token
+    else Invalid credentials
+        F-->>U: 401 Unauthorized
+    end
 
     U->>F: Request with Bearer token
     F->>S: Validate JWT
@@ -369,17 +410,15 @@ temporary OAuth session.
 
 - Python 3.12
 - Git
-- Docker Desktop
+- Docker Desktop or Docker Engine
 - Groq API key
 - Google OAuth credentials (optional)
 
-### 1. Clone the Repository
+### 1. Obtain the Source Code
 
-```bash
-git clone https://github.com/Neev17964/Project-Lucario.git
+Download or clone the repository containing StreamAI Auth.
 
-cd Project-Lucario
-```
+Open a terminal inside the Stream_AI_Auth directory.
 
 ### 2. Create a Virtual Environment
 
@@ -393,10 +432,10 @@ Activate the virtual environment on Windows:
 .\venv\Scripts\Activate.ps1
 ```
 
-Navigate to the Day 2 project:
+For Linux or macOS:
 
 ```bash
-cd Day-2-Stream-AI-Auth/Stream_AI_Auth
+source venv/bin/activate
 ```
 
 ### 3. Install Dependencies
@@ -407,28 +446,31 @@ python -m pip install -r requirements.txt
 
 ### 4. Set Up PostgreSQL
 
-Ensure Docker Desktop is running.
+Ensure Docker is running.
 
 Create a PostgreSQL container using a password of your choice:
 
 ```bash
-docker run --name lucario-postgres -e POSTGRES_USER=lucario -e POSTGRES_PASSWORD=YOUR_DATABASE_PASSWORD -e POSTGRES_DB=streamai -p 127.0.0.1:5433:5432 -v lucario_pgdata:/var/lib/postgresql/data -d postgres:16
+docker run --name streamai-postgres -e POSTGRES_USER=streamai -e POSTGRES_PASSWORD=YOUR_DATABASE_PASSWORD -e POSTGRES_DB=streamai -p 127.0.0.1:5433:5432 -v streamai_pgdata:/var/lib/postgresql/data -d postgres:16
 ```
 
 If the container already exists:
 
 ```bash
-docker start lucario-postgres
+docker start streamai-postgres
 ```
 
-Verify the database connection:
+Verify database readiness:
 
 ```bash
-docker exec lucario-postgres pg_isready -U lucario -d streamai
+docker exec streamai-postgres pg_isready -U streamai -d streamai
 ```
 
 The database uses port 5433 on the host machine
 and port 5432 inside the Docker container.
+
+If using an existing PostgreSQL instance, configure
+the database URL to match its credentials and port.
 
 ### 5. Configure Environment Variables
 
@@ -438,7 +480,7 @@ Create a `.env` file using `.env.example` as a template.
 GROQ_API_KEY=YOUR_GROQ_API_KEY
 GROQ_MODEL=llama-3.3-70b-versatile
 
-DATABASE_URL=postgresql+psycopg://lucario:YOUR_DATABASE_PASSWORD@localhost:5433/streamai
+DATABASE_URL=postgresql+psycopg://streamai:YOUR_DATABASE_PASSWORD@localhost:5433/streamai
 
 JWT_SECRET_KEY=YOUR_JWT_SECRET
 JWT_ALGORITHM=HS256
@@ -454,6 +496,11 @@ APP_ENV=development
 ALLOWED_ORIGINS=http://localhost:8001,http://127.0.0.1:8001
 ```
 
+Replace the placeholders with your actual configuration.
+
+If your database password contains reserved URL characters,
+URL-encode them in the database connection string.
+
 Generate a secure random secret using:
 
 ```bash
@@ -468,7 +515,7 @@ to version control.
 
 ### 6. Configure Google OAuth (Optional)
 
-1. Open the Google Cloud Console.
+1. Open the [Google Cloud Console](https://console.cloud.google.com/).
 2. Create a Google Cloud project.
 3. Configure Google Auth Platform.
 4. Configure the OAuth consent screen and test users.
@@ -484,11 +531,16 @@ http://localhost:8001/auth/google/callback
 Google authentication is disabled when credentials
 are not configured.
 
+Email-password authentication remains available.
+
 ### 7. Start the Application
 
 ```bash
 python -m uvicorn main:app --reload --port 8001
 ```
+
+Database tables are initialized automatically when
+the application starts.
 
 ### Application URLs
 
@@ -518,6 +570,8 @@ Content-Type: application/json
 }
 ```
 
+Expected status: `201 Created`
+
 ### Login
 
 ```http
@@ -531,6 +585,8 @@ Content-Type: application/json
     "password": "ExamplePassword123"
 }
 ```
+
+Expected status: `200 OK`
 
 Example response:
 
@@ -563,6 +619,19 @@ Content-Type: application/json
 }
 ```
 
+Example response:
+
+```json
+{
+    "response": "REST and WebSockets are different communication approaches...",
+    "response_time": 0.85,
+    "mode": "REST"
+}
+```
+
+Response times vary depending on network conditions,
+model availability and generated response length.
+
 ### SSE Streaming
 
 ```http
@@ -575,6 +644,19 @@ Content-Type: application/json
 {
     "prompt": "Explain how transformers work."
 }
+```
+
+Example stream:
+
+```text
+data: {"content": "Transformers"}
+
+data: {"content": " are neural network architectures"}
+
+data: {"content": " based on attention mechanisms."}
+
+event: done
+data: {}
 ```
 
 ### WebSocket Communication
@@ -602,8 +684,22 @@ After successful authentication, the server responds with:
 }
 ```
 
-The client can then send text prompts and receive
-incremental response chunks.
+The client can then send a text prompt.
+
+Example response messages:
+
+```json
+{
+    "type": "chunk",
+    "content": "Hello"
+}
+```
+
+```json
+{
+    "type": "done"
+}
+```
 
 ---
 
@@ -712,6 +808,8 @@ and mocked LLM responses.
 
 Temporary test accounts are removed after execution.
 
+Use a development database when running these tests.
+
 Live Google sign-in, browser behavior and actual Groq
 responses require separate manual verification.
 
@@ -745,12 +843,15 @@ Protected endpoints verify both the access token
 and the current status of the associated user account.
 
 Inactive and deleted accounts cannot authenticate
-using previously issued tokens.
+new protected requests using previously issued tokens.
 
 ### Timing Attack Mitigation
 
 Dummy password verification reduces timing differences
 between nonexistent accounts and incorrect passwords.
+
+This mitigation does not eliminate all potential
+account enumeration techniques.
 
 ### OAuth Security
 
@@ -772,6 +873,14 @@ accepting user prompts.
 The access token and user account status are
 revalidated before each new prompt.
 
+### Database Session Management
+
+Database sessions used for authentication are closed
+before long-running LLM streaming operations.
+
+This avoids unnecessarily retaining database
+connections during AI response generation.
+
 ### Secret Management
 
 Sensitive credentials are stored in environment variables.
@@ -787,71 +896,32 @@ Only `.env.example` is included as a configuration template.
 
 ---
 
-## Day 1 vs Day 2
+## Performance Monitoring
 
-| Feature | Day 1 — StreamAI | Day 2 — StreamAI Auth |
-|---------|------------------|----------------------|
-| REST API | Supported | Authenticated |
-| SSE Streaming | Supported | Authenticated |
-| WebSockets | Supported | Authenticated |
-| Groq Integration | Supported | Supported |
-| Async Programming | Supported | Supported |
-| PostgreSQL | Not implemented | Implemented |
-| SQLAlchemy ORM | Not implemented | Implemented |
-| User Registration | Not implemented | Implemented |
-| User Login | Not implemented | Implemented |
-| Password Hashing | Not implemented | Argon2id |
-| JWT Authentication | Not implemented | Implemented |
-| Google OAuth | Not implemented | Integrated |
-| User Profiles | Not implemented | Implemented |
-| Account Validation | Not implemented | Implemented |
-| Frontend | Chatbot | Authentication + Chatbot |
-| Automated Checks | Input validation tests | 47 verified checks |
+StreamAI Auth displays response latency metrics
+for its supported communication protocols.
 
----
+| Metric | Description |
+|--------|-------------|
+| First-text latency | Time until the first visible AI-generated text |
+| Total response time | Time until the complete response is received |
+| Communication mode | Active REST, SSE or WebSocket protocol |
 
-## Concepts Learned
+These measurements allow users to observe differences
+between complete-response and streaming communication.
 
-This project was developed as part of Day 2 of Project Lucario,
-focusing on backend engineering, database management
-and authentication.
+Streaming can improve perceived responsiveness by
+displaying partial responses before generation finishes.
 
-### Core Concepts
-
-1. JSON Web Tokens (JWT)
-2. OAuth 2.0 and OpenID Connect
-3. SQL vs NoSQL Databases
-4. Database Indexing
-5. Database Transactions and ACID Properties
-
-### Additional Practical Concepts
-
-- Argon2id password hashing
-- Password salts
-- Authentication vs authorization
-- FastAPI dependency injection
-- HTTP Bearer authentication
-- OAuth authorization code flow
-- PKCE
-- SQLAlchemy ORM
-- Database relationships
-- Foreign keys and unique constraints
-- Database connection pooling
-- Transaction rollback
-- Protected asynchronous endpoints
-- WebSocket authentication
-- Integration testing
-- Mocking external API responses
-- Environment variable management
-- Docker-based database deployment
-- Git secret protection
+Actual performance depends on network latency,
+LLM inference speed, prompt complexity and response length.
 
 ---
 
 ## Current Limitations
 
-StreamAI Auth is an educational implementation and
-is not intended to be a production-ready
+StreamAI Auth is a functional demonstration project
+and is not intended to be a production-ready
 authentication platform.
 
 Current limitations include:
@@ -875,21 +945,39 @@ frontend but does not invalidate an already issued JWT.
 Signed OAuth session cookies are not encrypted and
 do not provide strict server-side replay prevention.
 
+Production deployment would require HTTPS,
+additional security controls and comprehensive
+end-to-end testing.
+
 ---
 
 ## Future Improvements
 
+### Authentication
+
 - Refresh token rotation and revocation
 - Redis-based session management
-- Rate limiting and abuse protection
 - Email verification
 - Password recovery
 - Multi-factor authentication
 - Role-based access control
+- Rate limiting and abuse protection
+
+### AI Capabilities
+
 - Persistent conversation history
+- Multi-turn conversational memory
+- Multiple LLM provider integrations
+- Retrieval-Augmented Generation (RAG)
+- File upload and document-based question answering
+- Token usage and inference cost tracking
+
+### Infrastructure
+
 - Alembic database migrations
-- Automated CI/CD pipelines
 - Docker Compose deployment
+- Automated CI/CD pipelines
+- Dedicated test database
 - HTTPS production deployment
 - Structured logging and monitoring
 - Distributed load testing
@@ -897,39 +985,21 @@ do not provide strict server-side replay prevention.
 
 ---
 
-## Project Lucario
-
-Project Lucario is a structured, hands-on AI engineering
-learning initiative focused on developing practical
-skills through implementation, experimentation,
-testing and documentation.
-
-StreamAI Auth represents Day 2 of the journey,
-building upon the asynchronous communication
-architecture developed on Day 1.
-
-| Day | Project | Focus |
-|-----|---------|-------|
-| Day 1 | StreamAI | Asynchronous APIs, REST, SSE and WebSockets |
-| Day 2 | StreamAI Auth | Authentication, OAuth, PostgreSQL and Security |
-
----
-
 ## Author
 
 **Neev Sharma**
 
-B.Tech Computer Science and Engineering — Artificial Intelligence
-and Machine Learning
+B.Tech Computer Science and Engineering —
+Artificial Intelligence and Machine Learning
 
 GitHub: [Neev17964](https://github.com/Neev17964)
 
 ---
 
 <p align="center">
-    Built as part of Project Lucario
+    <strong>StreamAI Auth</strong>
 </p>
 
 <p align="center">
-    Learn. Implement. Test. Improve.
+    Secure Authentication. Asynchronous AI. Real-Time Communication.
 </p>
