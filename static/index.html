@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamAI Auth — Real-Time AI Playground</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600&display=swap");
+:root{--text:#f6f3ff;--dim:#aaa3c4;--glass:rgba(255,255,255,.065);--edge:rgba(255,255,255,.13);--glow:linear-gradient(100deg,#8ef3ff,#b69bff 50%,#ff9ecb)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:32px 16px;display:flex;justify-content:center;align-items:flex-start;background:#0c0818;color:var(--text);font:14px/1.6 Sora,system-ui,sans-serif;isolation:isolate}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;filter:blur(70px);background:radial-gradient(circle at 25% 30%,#4b2bd6 0,transparent 30%),radial-gradient(circle at 75% 35%,#c2357f 0,transparent 26%),radial-gradient(circle at 50% 80%,#0f8fa8 0,transparent 30%);animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(6%,-4%) rotate(12deg) scale(1.1)}}
+.hidden{display:none!important}
+button,input{font:inherit}
+button{cursor:pointer;border:0;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid #8ef3ff;outline-offset:3px}
+
+.container{width:100%;max-width:720px;margin:auto}
+.header{display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center}
+.brand{display:flex;flex-direction:column;align-items:center;gap:18px}
+.logo-badge{width:96px;height:96px;border-radius:50%;font-size:0;background:conic-gradient(#8ef3ff,#b69bff,#ff9ecb,#8ef3ff);box-shadow:0 0 70px #9b7bff99,inset 0 0 28px #fff;animation:spin 7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.container:has(.status-pill.busy) .logo-badge{animation-duration:1.2s}
+h1{margin:0;font-size:44px;font-weight:300;letter-spacing:-.04em}
+.subtitle{margin:4px 0 0;color:var(--dim)}
+.mode-label,#mode{display:none}
+.segmented,.auth-tabs{display:flex;gap:4px;padding:5px;border-radius:99px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(20px)}
+.mode-btn,.auth-tab{padding:9px 20px;border-radius:99px;background:none;color:var(--dim)}
+.mode-btn.active,.auth-tab.active{background:var(--text);color:#150f28}
+
+.auth-panel{max-width:400px;margin:28px auto 0}
+.auth-tabs{margin-bottom:16px}
+.auth-tab{flex:1}
+.auth-form{display:flex;flex-direction:column;gap:10px}
+.auth-input,#prompt{width:100%;min-width:0;padding:15px 22px;border-radius:99px;border:1px solid var(--edge);background:var(--glass);color:var(--text);outline:0;backdrop-filter:blur(20px)}
+.auth-input:focus,#chat-form:focus-within{border-color:#b69bff;box-shadow:0 0 30px #9b7bff55}
+.auth-submit,#send{padding:15px 26px;border-radius:99px;background:var(--glow);color:#150f28}
+.google-btn{width:100%;margin-top:10px;padding:14px;border-radius:99px;background:var(--glass);border:1px solid var(--edge);color:var(--text)}
+.auth-status{min-height:22px;margin-top:12px;text-align:center}
+.auth-status.success{color:#8ff5c4}
+.auth-status.error,.message.error{color:#ff9aa8}
+
+.session-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:28px}
+.session-user{min-width:0}
+.session-email{color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.logout-btn{padding:8px 18px;border-radius:99px;background:var(--glass);color:var(--text)}
+.metrics{display:flex;justify-content:center;flex-wrap:wrap;gap:22px;margin:14px 0;color:var(--dim);font-size:12px}
+.metric-card{display:flex;gap:8px}
+.metric-value,.status-pill{color:#8ef3ff}
+
+#chat{height:390px;overflow-y:auto;display:flex;flex-direction:column;gap:20px;padding:12px 4px;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
+.message{flex:none;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;padding:11px 20px;border-radius:24px 24px 6px 24px;background:#ffffff1f}
+.assistant{align-self:flex-start;position:relative;padding-left:30px;font-size:15px}
+.assistant::before{content:"";position:absolute;left:0;top:4px;width:16px;height:16px;border-radius:50%;background:var(--glow)}
+.assistant:empty::after{content:"Thinking…";color:var(--dim)}
+
+#chat-form{display:flex;gap:6px;margin-top:12px;padding:6px;border-radius:99px;border:1px solid var(--edge);background:var(--glass)}
+#chat-form #prompt{border:0;background:none;box-shadow:none;backdrop-filter:none}
+
+@media(max-width:560px){h1{font-size:34px}.logo-badge{width:72px;height:72px}.mode-btn{padding:9px 14px}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+  <div class="brand"><div class="logo-badge"></div><div><h1>StreamAI</h1><p class="subtitle">Real-time AI communication playground</p></div></div>
+  <div class="mode-wrapper">
+    <div class="segmented" role="group" aria-label="Communication mode">
+      <button type="button" class="mode-btn" data-value="rest">REST</button>
+      <button type="button" class="mode-btn active" data-value="sse">SSE</button>
+      <button type="button" class="mode-btn" data-value="ws">WebSocket</button>
+    </div>
+    <select id="mode" aria-hidden="true"><option value="rest">REST</option><option value="sse" selected>SSE</option><option value="ws">WebSocket</option></select>
+  </div>
+</div>
+<section class="auth-panel" id="authPanel">
+  <div class="auth-tabs"><button type="button" class="auth-tab active" id="loginTab">Login</button><button type="button" class="auth-tab" id="registerTab">Register</button></div>
+  <form class="auth-form" id="authForm">
+    <input id="name" class="auth-input hidden" type="text" placeholder="Full name" autocomplete="name" maxlength="100">
+    <input id="email" class="auth-input" type="email" placeholder="Email address" autocomplete="email" required>
+    <input id="password" class="auth-input" type="password" placeholder="Password" autocomplete="current-password" maxlength="128" required>
+    <button type="submit" class="auth-submit" id="authButton">Login</button>
+  </form>
+  <button type="button" class="google-btn hidden" id="googleButton">Continue with Google</button>
+  <div class="auth-status" id="authStatus" role="status"></div>
+</section>
+<section class="hidden" id="chatPanel">
+  <div class="session-bar"><div class="session-user"><div class="session-name" id="userName"></div><div class="session-email" id="userEmail"></div></div><button type="button" class="logout-btn" id="logoutButton">Logout</button></div>
+  <div class="metrics">
+    <div class="metric-card"><span>First text</span><span id="ttft" class="metric-value">--</span></div>
+    <div class="metric-card"><span>Total time</span><span id="total" class="metric-value">--</span></div>
+    <div class="metric-card"><span>Status</span><span id="status-badge" class="status-pill">Ready</span></div>
+  </div>
+  <div id="chat" aria-live="polite"><div class="message assistant">Hello! I'm StreamAI. Choose REST, SSE, or WebSocket above and ask me anything.</div></div>
+  <form id="chat-form"><input id="prompt" type="text" placeholder="Ask StreamAI anything..." autocomplete="off" maxlength="8000" required><button id="send" type="submit">Send</button></form>
+</section>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const chat = $("chat"), promptInput = $("prompt"), modeSelect = $("mode"), sendButton = $("send"), form = $("chat-form");
+const modeButtons = document.querySelectorAll(".mode-btn");
+const ttftDisplay = $("ttft"), totalDisplay = $("total"), statusBadge = $("status-badge");
+
+let accessToken = null, authMode = "login", activeSocket = null, activeController = null, sessionVersion = 0, expiryTimer = null;
+const GREETING_TEXT = "Hello! I'm StreamAI. Choose REST, SSE, or WebSocket above and ask me anything.";
+
+modeButtons.forEach((btn) => btn.addEventListener("click", () => {
+    if (btn.disabled) return;
+    modeSelect.value = btn.dataset.value;
+    modeButtons.forEach((b) => b.classList.toggle("active", b === btn));
+}));
+
+function setBusyState(busy) {
+    sendButton.disabled = busy;
+    modeSelect.disabled = busy;
+    modeButtons.forEach((b) => { b.disabled = busy; });
+    sendButton.textContent = busy ? "Streaming..." : "Send";
+    statusBadge.textContent = busy ? modeSelect.value.toUpperCase() : "Ready";
+    statusBadge.classList.toggle("busy", busy);
+}
+
+function showStatus(message, success = false) {
+    $("authStatus").textContent = message;
+    $("authStatus").className = `auth-status ${success ? "success" : "error"}`;
+}
+
+function switchAuthMode(mode) {
+    authMode = mode;
+    $("name").classList.toggle("hidden", mode !== "register");
+    $("name").required = mode === "register";
+    $("password").autocomplete = mode === "register" ? "new-password" : "current-password";
+    $("authButton").textContent = mode === "register" ? "Register" : "Login";
+    $("loginTab").classList.toggle("active", mode === "login");
+    $("registerTab").classList.toggle("active", mode === "register");
+    showStatus("");
+}
+$("loginTab").addEventListener("click", () => switchAuthMode("login"));
+$("registerTab").addEventListener("click", () => switchAuthMode("register"));
+
+async function errorMessage(response) {
+    const data = await response.json().catch(() => ({}));
+    if (typeof data.detail === "string") return data.detail;
+    if (Array.isArray(data.detail)) return data.detail.map((item) => item.msg).join(", ");
+    return `Request failed: ${response.status}`;
+}
+
+function authHeaders() {
+    return { "Content-Type": "application/json", "Authorization": `Bearer ${accessToken}` };
+}
+
+function resetChatFeed() {
+    chat.replaceChildren();
+    addMessage(GREETING_TEXT, "assistant");
+}
+
+async function loadProfile() {
+    const response = await fetch("/me", { headers: authHeaders() });
+    if (!response.ok) throw new Error(await errorMessage(response));
+    const user = await response.json();
+    $("userName").textContent = user.name;
+    $("userEmail").textContent = user.email;
+    resetChatFeed();
+    ttftDisplay.textContent = "--";
+    totalDisplay.textContent = "--";
+    $("authPanel").classList.add("hidden");
+    $("chatPanel").classList.remove("hidden");
+}
+
+async function establishSession(data) {
+    accessToken = data.access_token;
+    sessionVersion++;
+    await loadProfile();
+    clearTimeout(expiryTimer);
+    expiryTimer = setTimeout(() => logout("Session expired. Please log in again."), data.expires_in * 1000);
+}
+
+$("authForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = $("authButton");
+    button.disabled = true;
+    try {
+        const payload = { email: $("email").value, password: $("password").value };
+        if (authMode === "register") payload.name = $("name").value;
+        const response = await fetch(`/${authMode}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        if (!response.ok) throw new Error(await errorMessage(response));
+        if (authMode === "register") {
+            switchAuthMode("login");
+            showStatus("Account created. You can now log in.", true);
+        } else {
+            await establishSession(await response.json());
+        }
+        $("password").value = "";
+    } catch (error) {
+        accessToken = null;
+        showStatus(error.message);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+function logout(message = "Logged out successfully.") {
+    sessionVersion++;
+    accessToken = null;
+    clearTimeout(expiryTimer);
+    if (activeController) { activeController.abort(); activeController = null; }
+    if (activeSocket) { activeSocket.close(); activeSocket = null; }
+    resetChatFeed();
+    ttftDisplay.textContent = "--";
+    totalDisplay.textContent = "--";
+    promptInput.value = "";
+    $("password").value = "";
+    setBusyState(false);
+    $("chatPanel").classList.add("hidden");
+    $("authPanel").classList.remove("hidden");
+    showStatus(message, true);
+}
+$("logoutButton").addEventListener("click", () => logout());
+$("googleButton").addEventListener("click", () => { window.location.href = "/auth/google"; });
+
+async function initialize() {
+    try {
+        const data = await (await fetch("/auth/google/status")).json();
+        if (data.enabled) $("googleButton").classList.remove("hidden");
+    } catch {
+        // Local login remains available.
+    }
+    const params = new URLSearchParams(location.search);
+    if (params.get("oauth") === "success") {
+        history.replaceState({}, "", "/");
+        try {
+            const response = await fetch("/auth/google/token", { method: "POST" });
+            if (!response.ok) throw new Error(await errorMessage(response));
+            await establishSession(await response.json());
+        } catch (error) {
+            accessToken = null;
+            showStatus(error.message);
+        }
+    } else if (params.get("oauth") === "failed") {
+        history.replaceState({}, "", "/");
+        showStatus("Google login failed. Please try again.");
+    }
+}
+
+function addMessage(text, role) {
+    const message = document.createElement("div");
+    message.classList.add("message", role);
+    message.textContent = text;
+    chat.appendChild(message);
+    chat.scrollTop = chat.scrollHeight;
+    return message;
+}
+
+function appendChunk(element, chunk) {
+    element.textContent += chunk;
+    chat.scrollTop = chat.scrollHeight;
+}
+
+async function postPrompt(url, prompt, signal) {
+    const response = await fetch(url, { method: "POST", headers: authHeaders(), body: JSON.stringify({ Prompt: prompt }), signal });
+    if (response.status === 401) {
+        logout("Session expired. Please log in again.");
+        throw new Error("Authentication required");
+    }
+    if (!response.ok) throw new Error(await errorMessage(response));
+    return response;
+}
+
+async function sendREST(prompt, element, signal, markFirst) {
+    const data = await (await postPrompt("/chat", prompt, signal)).json();
+    markFirst();
+    element.textContent = data.response;
+    chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendSSE(prompt, element, signal, markFirst) {
+    const response = await postPrompt("/chat/stream", prompt, signal);
+    if (!response.body) throw new Error(await errorMessage(response));
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    try {
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            let boundary;
+            while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+                const event = buffer.slice(0, boundary);
+                buffer = buffer.slice(boundary + 2);
+                let eventType = "message";
+                const dataLines = [];
+                for (const line of event.split("\n")) {
+                    if (line.startsWith("event:")) eventType = line.slice(6).trim();
+                    if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
+                }
+                if (!dataLines.length) continue;
+                const parsed = JSON.parse(dataLines.join("\n"));
+                if (eventType === "error") throw new Error(parsed.message);
+                if (eventType === "done") return;
+                if (parsed.content) { markFirst(); appendChunk(element, parsed.content); }
+            }
+        }
+        throw new Error("Stream ended unexpectedly");
+    } finally {
+        await reader.cancel().catch(() => {});
+        reader.releaseLock();
+    }
+}
+
+function sendWebSocket(prompt, element, markFirst) {
+    return new Promise((resolve, reject) => {
+        const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+        const socket = new WebSocket(`${protocol}//${location.host}/ws/chat`);
+        activeSocket = socket;
+        let settled = false;
+        const timeout = setTimeout(() => finish(new Error("WebSocket request timed out")), 90000);
+
+        function finish(error = null) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
+            socket.close();
+            if (activeSocket === socket) activeSocket = null;
+            if (error) reject(error);
+            else resolve();
+        }
+
+        socket.onopen = () => socket.send(JSON.stringify({ type: "auth", token: accessToken }));
+        socket.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                if (data.type === "authenticated") socket.send(prompt);
+                else if (data.type === "chunk") { markFirst(); appendChunk(element, data.content); }
+                else if (data.type === "done") finish();
+                else if (data.type === "error") finish(new Error(data.message));
+            } catch (error) {
+                finish(error);
+            }
+        };
+        socket.onerror = () => finish(new Error("WebSocket connection failed"));
+        socket.onclose = () => { if (!settled) finish(new Error("WebSocket disconnected")); };
+    });
+}
+
+async function sendMessage(event) {
+    if (event) event.preventDefault();
+    const prompt = promptInput.value.trim();
+    if (!prompt || !accessToken || sendButton.disabled) return;
+    const version = sessionVersion;
+    const mode = modeSelect.value;
+    addMessage(prompt, "user");
+    const assistantMessage = addMessage("", "assistant");
+    promptInput.value = "";
+    setBusyState(true);
+    ttftDisplay.textContent = "--";
+    totalDisplay.textContent = "--";
+
+    const start = performance.now();
+    let firstMs = null;
+    const controller = new AbortController();
+    activeController = controller;
+    const timeout = setTimeout(() => controller.abort(), 90000);
+
+    function markFirst() {
+        if (firstMs === null) {
+            firstMs = performance.now() - start;
+            ttftDisplay.textContent = `${firstMs.toFixed(0)} ms`;
+        }
+    }
+
+    try {
+        if (mode === "rest") await sendREST(prompt, assistantMessage, controller.signal, markFirst);
+        else if (mode === "sse") await sendSSE(prompt, assistantMessage, controller.signal, markFirst);
+        else await sendWebSocket(prompt, assistantMessage, markFirst);
+        if (version !== sessionVersion) return;
+        totalDisplay.textContent = `${(performance.now() - start).toFixed(0)} ms`;
+    } catch (error) {
+        if (version === sessionVersion) {
+            appendChunk(assistantMessage, `\nError: ${error.message}`);
+            assistantMessage.classList.add("error");
+            console.error(error);
+        }
+    } finally {
+        clearTimeout(timeout);
+        if (activeController === controller) activeController = null;
+        if (version === sessionVersion) {
+            setBusyState(false);
+            promptInput.focus();
+        }
+    }
+}
+
+form.addEventListener("submit", sendMessage);
+window.addEventListener("pagehide", () => {
+    if (activeSocket) activeSocket.close();
+    if (activeController) activeController.abort();
+});
+initialize();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+
+fastapi
+uvicorn[standard]
+groq
+python-dotenv
+pydantic
+httpx
+websockets
+sqlalchemy>=2,<3
+psycopg[binary]
+PyJWT
+argon2-cffi
+authlib
+itsdangerous
+python-multipart
+email-validator
+pytest
